@@ -5,7 +5,6 @@
 #include <string>
 #include <unordered_set>
 #include <iostream>
-//#include <sstream>
 #include "Vec2.h"
 
 extern int selectedIndex;
@@ -219,8 +218,8 @@ public:
         if (moves.count(index)) {
             tile.setFillColor(sf::Color::Green);
         }
-        window.draw(tile);
         window.draw(image);
+        window.draw(tile);
         window.draw(text);
     }
 };

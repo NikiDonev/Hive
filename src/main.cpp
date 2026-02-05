@@ -10,6 +10,7 @@
 #include <queue>
 #include "Tile.h"
 #include "Moves.h"
+#include "Sidebar.h"
 
 
 std::vector<std::vector<int>> graph;
@@ -20,11 +21,12 @@ std::unordered_set<int>pb_empty;
 std::unordered_set<int>pb_tiles;
 
 int showStack = -1;
-const float board_width = 1.f;
+const float board_width = 0.9f;
+const float sidebar_width = 1 - board_width;
 const float view_height = 800.0f;
 float r = 100.0f;
 int movesCount = 1;
-int insect = 1;
+int insect = 0;
 int selectedIndex = -1;
 int activePillbug = -1;
 int prevMove = -1;
@@ -224,52 +226,10 @@ void MoveTiles(int i) {
 
 void UpdateNumbers() {
     for (int i = 0; i < graph.size(); i++) {
-        tiles[i].text.setString(std::to_string(i));
+        //tiles[i].text.setString(std::to_string(i));
         tiles[i].text.setPosition(view_height + tiles[i].x - 15.0f, view_height / 2 + tiles[i].y - 30.0f);
     }
 }
-
-//bool HasNeighbours(int i, int otherI) {
-//    for (int j = 1; j < 7; j++) {
-//        if (graph[i][j] == -1) continue;
-//        if ((tiles[graph[i][j]].type == white || tiles[graph[i][j]].type == black) && graph[i][j] != otherI) {
-//            return true;
-//        }
-//    }
-//    return false;
-//}
-
-//void DFS(int src, std::vector<bool>& visited) {
-//    std::stack<int>s;
-//    s.push(src);
-//    while (!s.empty()) {
-//        int curr = s.top();
-//        s.pop();
-//        if (visited[curr]) continue;
-//        visited[curr] = true;
-//        for (int neigh : graph[curr]) {
-//            if (neigh != -1 && !visited[neigh] && tiles[neigh].type != empty) {
-//                s.push(neigh);
-//            }
-//        }
-//    }
-//}
-
-//bool Connected(int src) {
-//    if (graph[src][7] != -1) return false;
-//    if (graph[src][0] != -1) return true;
-//    std::vector<bool>visited(graph.size(), false);
-//    visited[src] = true;
-//    int islands = 0;
-//
-//    for (int i = 0; i < graph.size(); i++) {
-//        if (visited[i] || tiles[i].type == empty || tiles[i].type == removed) continue;
-//        islands++;
-//        DFS(i, visited);
-//    }
-//    if (islands > 1) return false;
-//    return true;
-//}
 
 
 void BeetleUp(int i) {
@@ -343,30 +303,18 @@ int main()
     sf::RenderWindow window(sf::VideoMode(view_height * 2, view_height), "Hive",
         sf::Style::Close | sf::Style::Titlebar | sf::Style::Resize /*| sf::Style::Fullscreen*/);
     sf::View view(sf::Vector2f(view_height, view_height / 2), sf::Vector2f(2 * view_height * board_width, view_height));
-    sf::View sidebar(sf::Vector2f(2 * view_height * board_width, view_height / 2), sf::Vector2f(2 * view_height, view_height));
-    sidebar.setViewport(sf::FloatRect(board_width, 0.f, 1.0f - board_width, 1.f));
+    //sf::View sidebar(sf::Vector2f(2 * view_height * board_width, view_height / 2), sf::Vector2f(2 * view_height, view_height));
+    //sidebar.setViewport(sf::FloatRect(board_width, 0.f, sidebar_width, 1.f));
     window.setView(view);
 
 #pragma region Loading insect textures
-    sf::Texture white_ant, white_grasshopper, black_ant, black_grasshopper,white_queen,black_queen,white_spider,black_spider,white_beetle,black_beetle,
-        white_ladybug, black_ladybug, white_mosquito, black_mosquito, white_pillbug, black_pillbug;
-    white_ant.loadFromFile(RESOURCES_PATH "white_ant.png");
-    white_grasshopper.loadFromFile(RESOURCES_PATH "white_grasshopper.png");
-    white_queen.loadFromFile(RESOURCES_PATH "white_queen.png");
-    white_spider.loadFromFile(RESOURCES_PATH "white_spider.png");
-    white_beetle.loadFromFile(RESOURCES_PATH "white_beetle.png");
-    white_ladybug.loadFromFile(RESOURCES_PATH "white_ladybug.png");
-    white_mosquito.loadFromFile(RESOURCES_PATH "white_mosquito.png");
-    white_pillbug.loadFromFile(RESOURCES_PATH "white_pillbug.png");
-
-    black_ant.loadFromFile(RESOURCES_PATH "black_ant.png");
-    black_grasshopper.loadFromFile(RESOURCES_PATH "black_grasshopper.png");
-    black_queen.loadFromFile(RESOURCES_PATH "black_queen.png");
-    black_spider.loadFromFile(RESOURCES_PATH "black_spider.png");
-    black_beetle.loadFromFile(RESOURCES_PATH "black_beetle.png");
-    black_ladybug.loadFromFile(RESOURCES_PATH "black_ladybug.png");
-    black_mosquito.loadFromFile(RESOURCES_PATH "black_mosquito.png");
-    black_pillbug.loadFromFile(RESOURCES_PATH "black_pillbug.png");
+    sf::Texture textures[16];
+    std::string colors[2] = { "white","black" };
+    std::string insects[8] = { "queen","ant","grasshopper","spider","beetle","ladybug","mosquito","pillbug"};
+    for (int i = 0; i < 16; i++) {
+        std::string path = colors[i / 8] + "_" + insects[i % 8] + ".png";
+        textures[i].loadFromFile(RESOURCES_PATH + path);
+    }
 #pragma endregion
 
     tiles.reserve(10);
@@ -374,25 +322,16 @@ int main()
 
     graph.resize(1);
     graph[0].assign(8, -1);
+    
 
-    sf::RectangleShape counter({ 50.f,50.f });
-    counter.setPosition({ 0.f,0.f });
-    counter.setOutlineThickness(5.f);
-    counter.setOutlineColor(sf::Color::Green);
-    counter.setFillColor(sf::Color::White);
+    int insectCount[16] = { 1,3,3,2,2,1,1,1,1,3,3,2,2,1,1,1 };
 
-    sf::Vector2u ws = window.getSize();
-    float sidebarPixelWidth = ws.x * (1.0f - board_width);
-    float sidebarPixelHeight = (float)ws.y;
-    sidebar.setSize(sidebarPixelWidth, sidebarPixelHeight);
-    sidebar.setCenter(sidebarPixelWidth / 2.f, sidebarPixelHeight / 2.f);
-    sf::RectangleShape bg;
-    bg.setSize(sidebar.getSize());
-    bg.setFillColor(sf::Color::Red);
-    sf::Vector2f center = sidebar.getCenter();
-    sf::Vector2f size = sidebar.getSize();
-    //bg.setPosition(center.x - size.x / 2.f, center.y - size.y / 2.f);
-    bg.setPosition(0.0f,0.0f);
+    Sidebar sidebar(window,sidebar_width);
+    sidebar.Resize(window);
+    for (int i = 0; i < 16; i++) {
+        sidebar.addItem(i / 8, i % 8,insectCount[i], &textures[i]);
+    }
+
 
     sf::RectangleShape background;
     background.setSize({ 20000.0f,20000.0f });
@@ -409,7 +348,7 @@ int main()
     font.loadFromFile(RESOURCES_PATH "arial.ttf");
     sf::Text text;
     text.setFont(font);
-    text.setString("Hello");
+    text.setString("");
     text.setCharacterSize(48);
     text.setFillColor(sf::Color::Black);
     text.setPosition(100.f, 100.f);
@@ -431,24 +370,19 @@ int main()
                 break;
             case event.Resized:
                 ResizeView(window, view);
-                sf::Vector2u ws = window.getSize();
-                float sidebarPixelWidth = ws.x * (1.0f - board_width);
-                float sidebarPixelHeight = (float)ws.y;
-                sidebar.setSize(sidebarPixelWidth, sidebarPixelHeight);
-                sidebar.setCenter(sidebarPixelWidth / 2.f, sidebarPixelHeight / 2.f);
+                sidebar.Resize(window);
                 mouseScroll = 0;
                 break;
             }
-
+//Zoom / Scroll sidebar
             if (event.type == sf::Event::MouseWheelScrolled &&
                 event.mouseWheelScroll.wheel == sf::Mouse::VerticalWheel) {
                 int windowX = window.getSize().x * board_width;
                 sf::Vector2i pixelPos = sf::Mouse::getPosition(window);
-                std::cout << windowX<<" "<<pixelPos.x << std::endl;
                 if (pixelPos.x < windowX) {
                     sf::Vector2f beforeZoom = window.mapPixelToCoords(pixelPos, view);
-                    //std::cout << "Mouse: "<<beforeZoom.x << " " << beforeZoom.y << std::endl;
                     mouseScroll += event.mouseWheelScroll.delta;
+
                     if (mouseScroll > maxScr) mouseScroll = maxScr;
                     if (mouseScroll < minScr) mouseScroll = minScr;
                     if (mouseScroll < maxScr && mouseScroll > minScr) {
@@ -463,19 +397,13 @@ int main()
 
                 }
                 else {
-                    if (event.mouseWheelScroll.delta > 0) {
-                        std::cout << "Positive " << event.mouseWheelScroll.delta << std::endl;
-                    }
-                    else {
-                        std::cout << "Negative " << event.mouseWheelScroll.delta << std::endl;
-                    }
-                    sidebar.move({ 0.0f, event.mouseWheelScroll.delta * -10 });
+                    sidebar.Scroll(event.mouseWheelScroll.delta * -40.f);
                 }
             }
 
             for (int i = 0; i < tiles.size(); i++)
             {
-//Tile clicked
+//Print info 
                 if (sf::Mouse::isButtonPressed(sf::Mouse::Button::Right) && tiles[i].HoveringOver(window)) {
                     std::cout << "Tile " << i << " ";
                     for (int neigh = 0; neigh <= 7; neigh++) {
@@ -487,6 +415,7 @@ int main()
                 }
 
                 if (graph[i][7] != -1 || tiles[i].type == removed) continue;
+//Stacked tiles preview
                 if (sf::Mouse::isButtonPressed(sf::Mouse::Button::Right) && tiles[i].HoveringOver(window) && showStack == -1){
                     if (tiles[i].hexZ > 0) {
                         showStack = i;
@@ -511,7 +440,7 @@ int main()
                     showStack = -1;
                 }
                 if (sf::Mouse::isButtonPressed(sf::Mouse::Button::Left) && tiles[i].HoveringOver(window)) {
-//Tile -> tile
+//Pillbug available moves
                     if (selectedIndex != -1 && pb_tiles.count(i)) {
                         if (selectedIndex != i) {
                             moves.clear();
@@ -527,6 +456,7 @@ int main()
                             activePillbug = -1;
                         }
                     }
+//Beetle up/slide
                     else if (selectedIndex != -1 && tiles[i].type != empty && i != selectedIndex && moves.count(i)) {
                             if (tiles[selectedIndex].hexZ == 0) {
                                 BeetleUp(i);
@@ -540,6 +470,7 @@ int main()
                             selectedIndex = -1;
                             moves.clear();
                     }
+//Move pillbug
                     else if (tiles[i].type == (movesCount + 1) % 2 + 1) {
 //Selecting tile                    
                         if (selectedIndex != i) {
@@ -599,8 +530,8 @@ int main()
                         }
 
                     }
+//Beetle down or move tiles
                     else if (selectedIndex != -1 && tiles[i].type == empty) {
-//Tile -> empty
                         if (tiles[selectedIndex].hexZ > 0 && moves.count(i)) {
                             BeetleDown(i);
                             prevMove = selectedIndex;
@@ -628,8 +559,8 @@ int main()
                         }
 
                     }
+//Add new tiles
                     else if (tiles[i].type == empty) {
-//Adding new tiles
                         bool placeable = true;
                         for (int j = 1; j < 7; j++) {
                             if (graph[i][j] != -1) {
@@ -640,84 +571,22 @@ int main()
                             }
                         }
                         if (placeable || movesCount <= 2) {
-                            tiles[i].type = (movesCount + 1) % 2 + 1;
-                            prevMove = -1;
-                            pillbugMove = -1;
-                            CreateTiles(i);
-                            if (movesCount % 2 == 1) {
-                                switch (insect) {
-                                case 0:
-                                    tiles[i].SetTexture(&white_queen);
-                                    tiles[i].insectType = 0;
-                                    break;
-                                case 1:
-                                    tiles[i].SetTexture(&white_ant);
-                                    tiles[i].insectType = 1;
-                                    break;
-                                case 2:
-                                    tiles[i].SetTexture(&white_grasshopper);
-                                    tiles[i].insectType = 2;
-                                    break;
-                                case 3:
-                                    tiles[i].SetTexture(&white_spider);
-                                    tiles[i].insectType = 3;
-                                    break;
-                                case 4:
-                                    tiles[i].SetTexture(&white_beetle);
-                                    tiles[i].insectType = 4;
-                                    break;
-                                case 5:
-                                    tiles[i].SetTexture(&white_ladybug);
-                                    tiles[i].insectType = 5;
-                                    break;
-                                case 6:
-                                    tiles[i].SetTexture(&white_mosquito);
-                                    tiles[i].insectType = 6;
-                                    break;
-                                case 7:
-                                    tiles[i].SetTexture(&white_pillbug);
-                                    tiles[i].insectType = 7;
-                                    break;
-                                }
+                            bool color = (movesCount+1) % 2;
+                            int insectI = color * 8 + insect;
+                            if (insectCount[insectI]) {
+                                tiles[i].type = (movesCount + 1) % 2 + 1;
+                                prevMove = -1;
+                                pillbugMove = -1;
+                                CreateTiles(i);
+                                tiles[i].SetTexture(&textures[insectI]);
+                                tiles[i].insectType = insect;
+                                insectCount[insectI]--;
+                                sidebar.SubstractItem(insectI);
+
+                                movesCount++;
+                                selectedIndex = -1;
+
                             }
-                            else {
-                                switch (insect) {
-                                case 0:
-                                    tiles[i].SetTexture(&black_queen);
-                                    tiles[i].insectType = 0;
-                                    break;
-                                case 1:
-                                    tiles[i].SetTexture(&black_ant);
-                                    tiles[i].insectType = 1;
-                                    break;
-                                case 2:
-                                    tiles[i].SetTexture(&black_grasshopper);
-                                    tiles[i].insectType = 2;
-                                    break;
-                                case 3:
-                                    tiles[i].SetTexture(&black_spider);
-                                    tiles[i].insectType = 3;
-                                    break;
-                                case 4:
-                                    tiles[i].SetTexture(&black_beetle);
-                                    tiles[i].insectType = 4;
-                                    break;
-                                case 5:
-                                    tiles[i].SetTexture(&black_ladybug);
-                                    tiles[i].insectType = 5;
-                                    break;
-                                case 6:
-                                    tiles[i].SetTexture(&black_mosquito);
-                                    tiles[i].insectType = 6;
-                                    break;
-                                case 7:
-                                    tiles[i].SetTexture(&black_pillbug);
-                                    tiles[i].insectType = 7;
-                                    break;
-                                }
-                            }
-                            movesCount++;
-                            selectedIndex = -1;
                         }
                     } 
 
@@ -761,9 +630,16 @@ int main()
 
         }
 
+        int a = 5;
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::B)) {
-            text.setString("Break");
+            a = 6;
         }
+        //if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::L)) {
+        //    sidebar.Move(-1.0f, 0.f);
+        //}
+        //if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::R)) {
+        //    sidebar.Move(1.0f, 0.f);
+        //}
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::P) && !keyP) {
             keyP = true;
             for (Tile& thisT : tiles) {
@@ -774,15 +650,15 @@ int main()
                 std::cout << std::endl;
             }
         }
-        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::L)) {
-#ifdef _WIN32
-            system("start https://hivegame.com/download/rules.pdf");
-#elif __APPLE__
-            system("open https://hivegame.com/download/rules.pdf");
-#else
-            system("xdg-open https://hivegame.com/download/rules.pdf");
-#endif
-        }
+//        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::L)) {
+//#ifdef _WIN32
+//            system("start https://hivegame.com/download/rules.pdf");
+//#elif __APPLE__
+//            system("open https://hivegame.com/download/rules.pdf");
+//#else
+//            system("xdg-open https://hivegame.com/download/rules.pdf");
+//#endif
+//        }
         UpdateNumbers();
         //if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::R)) {
         //    moves.clear();
@@ -823,17 +699,10 @@ int main()
         //    }
         //}
 
-        text.setString(std::to_string(pillbugMove));
-        if (prevMove != -1) {
-            //std::cout << prevMove << std::endl;
 
-        }
-        if (movesCount % 2 == 1) {
-            counter.setFillColor(sf::Color::White);
-        }
-        else {
-            counter.setFillColor(sf::Color::Black);
-        }
+
+        bool color = (movesCount + 1) % 2;
+        sidebar.Shift(color);
 
         sf::Time deltaTime = clock.restart();
         float deltaTimeSeconds = deltaTime.asSeconds();
@@ -854,11 +723,8 @@ int main()
         {
             tiles[drawOrder[i].second].Draw(window);
         }
-        window.draw(counter);
         window.draw(text);
-        window.setView(sidebar);
-        window.draw(bg);
-        window.setView(view);
+        sidebar.Draw(window);
         window.display();
     }
 
