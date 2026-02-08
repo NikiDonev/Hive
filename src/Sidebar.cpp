@@ -15,7 +15,6 @@ SidebarItem::SidebarItem(bool color, int insect, int insectCount, sf::Texture* t
 void SidebarItem::Resize(float width) {
 	m_width = width;
 	image.setSize({ m_width, m_width });
-	std::cout << m_color << std::endl;
 	image.setPosition({ m_width * m_color,0.0f + m_width * m_insect });
 	text.setPosition({ m_width * m_color + m_width * 0.75f,0.75f * m_width + m_width * m_insect });
 }

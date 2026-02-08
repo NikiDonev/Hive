@@ -57,35 +57,12 @@ public:
     sf::Text text;
 
 
-    //Tile(float x, float y, float r, int type) : x(x), y(y), r(r), index(0), type(type)
-    //{
-    //    tile.setRadius(r);
-    //    tile.setPointCount(6);
-    //    tile.setOrigin(r, r);
-    //    tile.setPosition(view_height + x, view_height / 2 + y);
-    //    tile.setRotation(30);
-    //    tile.setOutlineThickness(0.0f);
-    //    tile.setOutlineColor(sf::Color::Green);
-    //    h = sqrtf(3.0f / 4.0f) * r;
-    //}
-
 
     Tile(float x, float y, float r, int index, int type)
         : x(x), y(y), r(r), h(sqrtf(3.0f / 4.0f)* r), index(index), type(type)
     {
         tile.setRadius(r);
         tile.setPointCount(6);
-        //switch (type) {
-        //case empty:
-        //    tile.setFillColor(sf::Color::Yellow);
-        //    break;
-        //case white:
-        //    tile.setFillColor(sf::Color::White);
-        //    break;
-        //case black:
-        //    tile.setFillColor(sf::Color::Black);
-        //    break;
-        //}
         tile.setOrigin(r, r);
         tile.setPosition(view_height + x, view_height / 2 + y);
         tile.setRotation(30);
@@ -111,17 +88,6 @@ public:
     {
         tile.setRadius(other.r);
         tile.setPointCount(6);
-        //switch (type) {
-        //case empty:
-        //    tile.setFillColor(sf::Color::Transparent);
-        //    break;
-        //case white:
-        //    tile.setFillColor(sf::Color::White);
-        //    break;
-        //case black:
-        //    tile.setFillColor(sf::Color::Black);
-        //    break;
-        //}
         tile.setOrigin(other.r, other.r);
         tile.setPosition(other.x + view_height + positions[position].x, other.y + view_height / 2 + positions[position].y);
         tile.setRotation(30);
@@ -162,26 +128,16 @@ public:
         image.setFillColor(sf::Color::White);
         image.setTexture(texture);
     }
-    void ResetTexture() {
-        sf::RectangleShape image2;
-        image2.setOrigin(135.0f, 135.0f);
-        image2.setPosition({ view_height + x + 0.f,view_height / 2 + y - 5.f });
-        image2.setSize({ 270.f,270.f });
-        image2.setFillColor(sf::Color::White);
-        const sf::Texture* textureCopy = image.getTexture();
-        image = image2;
-        image.setTexture(NULL);
-        image.setTexture(textureCopy);
-    }
 
     void SetPosition(int hX, int hY) {
         hexX = hX;
         hexY = hY;
-        float newX = hX * 1.5f * r;
-        float newY = hY * h;
+        float newX = hX * -positions[1].x;
+        float newY = hY * positions[2].y/2.f;
         x = newX;
         y = newY;
         tile.setPosition({ view_height + newX, view_height / 2 + newY });
+        text.setPosition({ view_height + newX, view_height / 2 + newY });
         image.setPosition({ view_height + newX + 0.f,view_height / 2 + newY - 5.f });
     }
 

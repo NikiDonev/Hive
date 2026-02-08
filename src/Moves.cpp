@@ -7,9 +7,9 @@
 extern std::vector<std::vector<int>>graph;
 extern std::unordered_set<int>moves;
 extern std::vector<Tile>tiles;
+extern std::vector<int>available;
 extern std::unordered_set<int>pb_empty;
 extern std::unordered_set<int>pb_tiles;
-
 
 
 bool HasNeighbours(int i, int otherI) {
@@ -21,6 +21,182 @@ bool HasNeighbours(int i, int otherI) {
     }
     return false;
 }
+
+void UpdateGraph(int idx) {
+    if (idx < 0 || idx >= graph.size()) {
+        std::cout << "INVALID GRAPH ELEMENT: " << idx << std::endl;
+        return;
+    }
+    //if (tiles[idx].type == removed) return;
+    Tile& thisT = tiles[idx];
+    graph[idx].assign(8, -1);
+    if (thisT.type == removed) return;
+    for (Tile otherT : tiles) {
+        if (otherT.index == idx || otherT.type == removed) continue;
+        for (int i = 1; i < 7; i++) {
+            int hX = thisT.hexX + hexPos[i].x;
+            int hY = thisT.hexY + hexPos[i].y;
+            if (hX == otherT.hexX && hY == otherT.hexY) {
+                while (graph[otherT.index][7] != -1) {
+                    int placement = i < 4 ? i + 3 : i - 3;
+                    graph[otherT.index][placement] = idx;
+                    otherT = tiles[graph[otherT.index][7]];
+                }
+                graph[idx][i] = otherT.index;
+                int placement = i < 4 ? i + 3 : i - 3;
+                graph[otherT.index][placement] = idx;
+            }
+            if (thisT.hexX == otherT.hexX && thisT.hexY == otherT.hexY) {
+                if (thisT.hexZ == otherT.hexZ + 1) {
+                    graph[thisT.index][0] = otherT.index;
+                    graph[otherT.index][7] = thisT.index;
+                }
+                else if (otherT.hexZ == thisT.hexZ + 1) {
+                    graph[otherT.index][0] = thisT.index;
+                    graph[thisT.index][7] = otherT.index;
+                }
+            }
+        }
+    }
+}
+void CreateTiles(int idx) {
+
+    for (int i = 1; i < 7; i++) {
+        if (graph[idx][i] == -1) {
+            if (available.empty()) {
+                graph.push_back({ -1,-1,-1,-1,-1,-1,-1,-1 });
+                tiles.emplace_back(Tile(tiles[idx], i, tiles.size(), empty));
+                UpdateGraph(graph.size() - 1);
+            }
+            else {
+                int newIndex = available[available.size() - 1];
+                available.pop_back();
+                tiles[newIndex].x = tiles[idx].x + positions[i].x;
+                tiles[newIndex].y = tiles[idx].y + positions[i].y;
+                tiles[newIndex].tile.setPosition(view_height + tiles[newIndex].x, view_height / 2 + tiles[newIndex].y);
+
+                tiles[newIndex].hexX = tiles[idx].hexX + hexPos[i].x;
+                tiles[newIndex].hexY = tiles[idx].hexY + hexPos[i].y;
+                tiles[newIndex].type = empty;
+                graph[newIndex] = { -1,-1,-1,-1,-1,-1,-1,-1 };
+                UpdateGraph(newIndex);
+            }
+        }
+    }
+}
+void SwapPositions(int index1, int index2) {
+    int hX1 = tiles[index1].hexX, hY1 = tiles[index1].hexY;
+    int hX2 = tiles[index2].hexX, hY2 = tiles[index2].hexY;
+    tiles[index2].SetPosition(hX1, hY1);
+    tiles[index1].SetPosition(hX2, hY2);
+}
+void DeleteTile(int idx) {
+    available.push_back(idx);
+    tiles[idx].type = removed;
+    tiles[idx].hexX = 1000;
+    tiles[idx].hexY = 1000;
+    tiles[idx].x = 10000;
+    tiles[idx].y = 10000;
+    if (moves.count(idx)) {
+        moves.erase(idx);
+    }
+    for (int i = 1; i < 7; i++) {
+        int neighbour = graph[idx][i];
+        if (neighbour == -1) continue;
+        int placement = i < 4 ? i + 3 : i - 3;
+        if (graph[neighbour][placement] != idx) std::cout << "Wrong graph calculations " << idx << " " << neighbour << std::endl;
+        graph[neighbour][placement] = -1;
+    }
+    UpdateGraph(idx);
+}
+void RemoveTiles(int idx) {
+    if (idx == -1) return;
+    if (tiles[idx].type == white || tiles[idx].type == black) return;
+    bool noNeighbours = true;
+    for (int neighbours : graph[idx]) {
+        if (neighbours == -1) continue;
+        if (tiles[neighbours].type == white || tiles[neighbours].type == black) {
+            noNeighbours = false;
+        }
+    }
+    if (noNeighbours && tiles.size() > 7) {
+        DeleteTile(idx);
+    }
+}
+void FullGraphUpdate() {
+    for (int i = 0; i < graph.size(); i++) {
+        UpdateGraph(i);
+    }
+}
+void UpdateNeighbours(int i) {
+    for (int j = 0; j <= 7; j++) {
+        int neigh = graph[i][j];
+        if (neigh != -1) {
+            UpdateGraph(neigh);
+        }
+    }
+}
+void MoveTiles(int i) {
+    SwapPositions(i, selectedIndex);
+
+    graph[i] = { -1,-1,-1,-1,-1,-1,-1,-1 };
+    graph[selectedIndex] = { -1,-1,-1,-1,-1,-1,-1,-1 };
+    UpdateGraph(i);
+    UpdateGraph(selectedIndex);
+    CreateTiles(i);
+    CreateTiles(selectedIndex);
+    for (int j = 1; j < 7; j++) {
+        if (graph[i][j] != -1) {
+            RemoveTiles(graph[i][j]);
+        }
+    }
+    RemoveTiles(i);
+    tiles[selectedIndex].image.setPosition({ view_height + tiles[selectedIndex].x + 0.f,view_height / 2 + tiles[selectedIndex].y - 5.f });
+}
+void BeetleUp(int i) {
+    tiles[selectedIndex].hexZ = tiles[i].hexZ + 1;
+    for (int j = 1; j < 7; j++) {
+        int neigh = graph[selectedIndex][j];
+        std::cout << neigh << std::endl;
+        if (neigh != -1 && !HasNeighbours(neigh, selectedIndex)) {
+            DeleteTile(neigh);
+        }
+    }
+
+    graph[selectedIndex].assign(8, -1);
+    graph[selectedIndex][0] = i;
+    graph[i][7] = selectedIndex;
+
+    tiles[selectedIndex].SetPosition(tiles[i].hexX, tiles[i].hexY);
+
+    UpdateGraph(selectedIndex);
+    CreateTiles(selectedIndex);
+    UpdateNeighbours(selectedIndex);
+}
+void BeetleSlide(int i) {
+    int prev = graph[selectedIndex][0];
+    tiles[selectedIndex].hexZ = tiles[i].hexZ + 1;
+
+    tiles[selectedIndex].SetPosition(tiles[i].hexX, tiles[i].hexY);
+
+    UpdateGraph(prev);
+    UpdateGraph(selectedIndex);
+    UpdateNeighbours(selectedIndex);
+}
+void BeetleDown(int i) {
+    tiles[selectedIndex].hexZ = 0;
+    int prev = graph[selectedIndex][0];
+
+    tiles[selectedIndex].SetPosition(tiles[i].hexX, tiles[i].hexY);
+
+    DeleteTile(i);
+    UpdateGraph(prev);
+    UpdateGraph(selectedIndex);
+    CreateTiles(selectedIndex);
+    UpdateNeighbours(selectedIndex);
+}
+
+
 void DFS(int src, std::vector<bool>& visited) {
     std::stack<int>s;
     s.push(src);
@@ -208,6 +384,10 @@ void MoveMosquito(int src,int &activePillbug) {
     }
     for (int i = 1; i < 7; i++) {
         int neigh = graph[src][i];
+        if (tiles[neigh].hexZ > 0) {
+            MoveBeetle(src);
+            continue;
+        }
         if (neigh == -1 || tiles[neigh].type == empty) continue;
         switch (tiles[neigh].insectType) {
         case 0:

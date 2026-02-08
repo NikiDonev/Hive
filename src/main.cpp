@@ -11,6 +11,7 @@
 #include "Tile.h"
 #include "Moves.h"
 #include "Sidebar.h"
+#include "Button.h"
 
 
 std::vector<std::vector<int>> graph;
@@ -28,11 +29,10 @@ float r = 100.0f;
 int movesCount = 1;
 int insect = 0;
 int selectedIndex = -1;
-int activePillbug = -1;
-int prevMove = -1;
-int pillbugMove = -1;
+int activePillbug = -1, prevMove = -1, pillbugMove = -1;
 
 bool keyP = false;
+bool startGame = false;
 
 sf::Font font;
 
@@ -77,153 +77,6 @@ void PrintGraph() {
         }
     }
 }
-
-void UpdateGraph(int idx) {
-    if (idx<0 || idx >= graph.size()) {
-        std::cout << "INVALID GRAPH ELEMENT: " << idx << std::endl;
-        return;
-    }
-    //if (tiles[idx].type == removed) return;
-    Tile& thisT = tiles[idx];
-    graph[idx].assign(8, -1);
-    if (thisT.type == removed) return;
-    for (Tile otherT : tiles) {
-        if (otherT.index == idx || otherT.type == removed) continue;
-        for (int i = 1; i < 7; i++) {
-            int hX = thisT.hexX + hexPos[i].x;
-            int hY = thisT.hexY + hexPos[i].y;
-            if (hX == otherT.hexX && hY == otherT.hexY) {
-                while (graph[otherT.index][7] != -1) {
-                    int placement = i < 4 ? i + 3 : i - 3;
-                    graph[otherT.index][placement] = idx;
-                    otherT = tiles[graph[otherT.index][7]];
-                }
-                graph[idx][i] = otherT.index;
-                int placement = i < 4 ? i + 3 : i - 3;
-                graph[otherT.index][placement] = idx;
-            }
-            if (thisT.hexX == otherT.hexX && thisT.hexY == otherT.hexY) {
-                if (thisT.hexZ == otherT.hexZ + 1) {
-                    graph[thisT.index][0] = otherT.index;
-                    graph[otherT.index][7] = thisT.index;
-                    //std::cout << "This index: " << thisT.index << ": " << thisT.hexZ << " Other index: " << otherT.index << " " << otherT.hexZ << std::endl;
-                }
-                else if (otherT.hexZ == thisT.hexZ + 1) {
-                    graph[otherT.index][0] = thisT.index;
-                    graph[thisT.index][7] = otherT.index;
-                    //std::cout << "This index: " << thisT.index << ": " << thisT.hexZ << " Other index: " << otherT.index << " " << otherT.hexZ << std::endl;
-                }
-            }
-        }
-    }
-}
-
-void CreateTiles(int idx) {
-
-    for (int i = 1; i < 7; i++) {
-        if (graph[idx][i] == -1) {
-            if (available.empty()) {
-                graph.push_back({ -1,-1,-1,-1,-1,-1,-1,-1 });
-                tiles.emplace_back(Tile(tiles[idx], i, tiles.size(), empty));
-                UpdateGraph(graph.size()-1);
-            }
-            else {
-                int newIndex = available[available.size() - 1];
-                available.pop_back();
-                tiles[newIndex].x = tiles[idx].x + positions[i].x;
-                tiles[newIndex].y = tiles[idx].y + positions[i].y;
-                tiles[newIndex].tile.setPosition(view_height + tiles[newIndex].x, view_height / 2 + tiles[newIndex].y);
-
-                tiles[newIndex].hexX = tiles[idx].hexX + hexPos[i].x;
-                tiles[newIndex].hexY = tiles[idx].hexY + hexPos[i].y;
-                tiles[newIndex].type = empty;
-                graph[newIndex] = { -1,-1,-1,-1,-1,-1,-1,-1 };
-                UpdateGraph(newIndex);
-            }
-        }
-    }
-}
-
-void SwapPositions(int index1, int index2) {
-    //int hX1 = tiles[index1].hexX, hY1 = tiles[index1].hexY;
-    //int hX2 = tiles[index1].hexX, hY2 = tiles[index1].hexY;
-    //tiles[index1].SetPosition(hX2,hY2);
-    //tiles[index2].SetPosition(hX1,hY1);
-    std::swap(tiles[index1].x, tiles[index2].x);
-    std::swap(tiles[index1].y, tiles[index2].y);
-    std::swap(tiles[index1].hexX, tiles[index2].hexX);
-    std::swap(tiles[index1].hexY, tiles[index2].hexY);
-    tiles[index1].tile.setPosition(view_height + tiles[index1].x, view_height / 2 + tiles[index1].y);
-    tiles[index2].tile.setPosition(view_height + tiles[index2].x, view_height / 2 + tiles[index2].y);
-}
-
-void DeleteTile(int idx) {
-    available.push_back(idx);
-    tiles[idx].type = removed;
-    tiles[idx].hexX = 1000;
-    tiles[idx].hexY = 1000;
-    tiles[idx].x = 10000;
-    tiles[idx].y = 10000;
-    if (moves.count(idx)) {
-        moves.erase(idx);
-    }
-    for (int i = 1; i < 7; i++) {
-        int neighbour = graph[idx][i];
-        if (neighbour == -1) continue;
-        int placement = i < 4 ? i + 3 : i - 3;
-        if (graph[neighbour][placement] != idx) std::cout << "Wrong graph calculations " << idx<<" "<<neighbour << std::endl;
-        graph[neighbour][placement] = -1;
-    }
-    UpdateGraph(idx);
-}
-
-void RemoveTiles(int idx) {
-    if(idx == -1) return;
-    if (tiles[idx].type == white || tiles[idx].type == black) return;
-    bool noNeighbours = true;
-    for (int neighbours : graph[idx]) {
-        if (neighbours == -1) continue;
-        if (tiles[neighbours].type == white || tiles[neighbours].type == black) {
-            noNeighbours = false;
-        }
-    }
-    if (noNeighbours && tiles.size() > 7) {
-        DeleteTile(idx);
-    }
-}
-
-void FullGraphUpdate() {
-    for (int i = 0; i < graph.size(); i++) {
-        UpdateGraph(i);
-    }
-}
-
-void UpdateNeighbours(int i) {
-    for (int j = 0; j <= 7;j++) {
-        int neigh = graph[i][j];
-        if (neigh != -1) {
-            UpdateGraph(neigh);
-        }
-    }
-}
-
-void MoveTiles(int i) {
-    SwapPositions(i, selectedIndex);
-    graph[i] = { -1,-1,-1,-1,-1,-1,-1,-1 };
-    graph[selectedIndex] = { -1,-1,-1,-1,-1,-1,-1,-1 };
-    UpdateGraph(i);
-    UpdateGraph(selectedIndex);
-    CreateTiles(i);
-    CreateTiles(selectedIndex);
-    for (int j = 1; j < 7; j++) {
-        if (graph[i][j] != -1) {
-            RemoveTiles(graph[i][j]);
-        }
-    }
-    RemoveTiles(i);
-    tiles[selectedIndex].image.setPosition({ view_height + tiles[selectedIndex].x + 0.f,view_height / 2 + tiles[selectedIndex].y - 5.f });
-}
-
 void UpdateNumbers() {
     for (int i = 0; i < graph.size(); i++) {
         //tiles[i].text.setString(std::to_string(i));
@@ -232,64 +85,8 @@ void UpdateNumbers() {
 }
 
 
-void BeetleUp(int i) {
-    tiles[selectedIndex].hexZ = tiles[i].hexZ + 1;
-    std::cout << "Tile " << selectedIndex << " climbing " << tiles[i].hexZ << "\n";
-    for (int j = 1; j < 7; j++) {
-        int neigh = graph[selectedIndex][j];
-            std::cout << neigh << std::endl;
-        if (neigh != -1 && !HasNeighbours(neigh, selectedIndex)) {
-            DeleteTile(neigh);
-        }
-    }
+void LoadGame() {
 
-    graph[selectedIndex].assign(8, -1);
-    graph[selectedIndex][0] = i;
-    graph[i][7] = selectedIndex;
-    tiles[selectedIndex].x = tiles[i].x;
-    tiles[selectedIndex].y = tiles[i].y;
-    tiles[selectedIndex].hexX = tiles[i].hexX;
-    tiles[selectedIndex].hexY = tiles[i].hexY;
-    tiles[selectedIndex].tile.setPosition(view_height + tiles[selectedIndex].x, view_height / 2 + tiles[selectedIndex].y);
-    tiles[selectedIndex].image.setPosition({ view_height + tiles[selectedIndex].x + 0.f,
-    view_height / 2 + tiles[selectedIndex].y - 5.f });
-
-    UpdateGraph(selectedIndex);
-    CreateTiles(selectedIndex);
-    UpdateNeighbours(selectedIndex);
-}
-void BeetleSlide(int i) {
-    int prev = graph[selectedIndex][0];
-    tiles[selectedIndex].hexZ = tiles[i].hexZ + 1;
-    tiles[selectedIndex].x = tiles[i].x;
-    tiles[selectedIndex].y = tiles[i].y;
-    tiles[selectedIndex].hexX = tiles[i].hexX;
-    tiles[selectedIndex].hexY = tiles[i].hexY;
-    tiles[selectedIndex].tile.setPosition(view_height + tiles[selectedIndex].x, view_height / 2 + tiles[selectedIndex].y);
-    tiles[selectedIndex].image.setPosition({ view_height + tiles[selectedIndex].x + 0.f,
-    view_height / 2 + tiles[selectedIndex].y - 5.f });
-
-    UpdateGraph(prev);
-    UpdateGraph(selectedIndex);
-    UpdateNeighbours(selectedIndex);
-}
-void BeetleDown(int i) {
-    tiles[selectedIndex].hexZ = 0;
-    int prev = graph[selectedIndex][0];
-
-    tiles[selectedIndex].x = tiles[i].x;
-    tiles[selectedIndex].y = tiles[i].y;
-    tiles[selectedIndex].hexX = tiles[i].hexX;
-    tiles[selectedIndex].hexY = tiles[i].hexY;
-    tiles[selectedIndex].tile.setPosition(view_height + tiles[selectedIndex].x, view_height / 2 + tiles[selectedIndex].y);
-    tiles[selectedIndex].image.setPosition({ view_height + tiles[selectedIndex].x + 0.f,
-    view_height / 2 + tiles[selectedIndex].y - 5.f });
-
-    DeleteTile(i);
-    UpdateGraph(prev);
-    UpdateGraph(selectedIndex);
-    CreateTiles(selectedIndex);
-    UpdateNeighbours(selectedIndex);
 }
 
 void ResizeView(sf::RenderWindow& window, sf::View& view)
@@ -298,24 +95,102 @@ void ResizeView(sf::RenderWindow& window, sf::View& view)
     view.setSize(view_height * aspectRatio * board_width, view_height);
 }
 
+bool TitleScreen(sf::RenderWindow& window,sf::View defView) {
+    sf::View view = window.getView();
+    window.setView(defView);
+    sf::RectangleShape bg;
+    bg.setSize({ window.getSize().x*1.f, window.getSize().y*1.f});
+    bg.setPosition(0.f,0.f);
+    bg.setFillColor({ 233, 234, 236, 255 });
+
+    Button gameOn;
+    gameOn.setSize(300.f, 100.f);
+    gameOn.setPosition( window.getSize().x/2.f - gameOn.getSize().x/2.f, window.getSize().y / 2.f - gameOn.getSize().y/2.f);
+    gameOn.setText("New game",font, 50.f);
+    gameOn.setColor({ 251,225,52,255 });
+
+    Button rules;
+    rules.setSize(300.f, 100.f);
+    rules.setPosition(window.getSize().x / 2.f - rules.getSize().x / 2.f, window.getSize().y / 2.f + rules.getSize().y / 1.5f);
+    rules.setText("Rules", font, 50.f);
+    rules.setColor({ 251,225,52,255 });
+
+    Button loadGame;
+    loadGame.setSize(300.f, 100.f);
+    loadGame.setPosition(window.getSize().x / 2.f - loadGame.getSize().x / 2.f, window.getSize().y / 2.f - loadGame.getSize().y * 1.7f);
+    loadGame.setText("Load game", font, 50.f);
+    loadGame.setColor({ 251,225,52,255 });
+
+    while (!startGame) {
+        sf::Event event;
+
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::S)) {
+            startGame = true;
+            return 1;
+        }
+        while (window.pollEvent(event))
+        {
+            switch (event.type)
+            {
+            case event.Closed:
+                window.close();
+                return 0;
+            case event.Resized:
+                ResizeView(window, defView);
+                break;
+            }
+        }
+        if (gameOn.clicked(window,defView)) {
+            startGame = true;
+            return 1;
+        }
+        if (rules.clicked(window, defView)) {
+
+#ifdef _WIN32
+            system("start https://hivegame.com/download/rules.pdf");
+#elif __APPLE__
+            system("open https://hivegame.com/download/rules.pdf");
+#else
+            system("xdg-open https://hivegame.com/download/rules.pdf");
+#endif
+        }
+        if (loadGame.clicked(window, defView)) {
+
+        }
+
+        window.clear(sf::Color::Black);
+        window.draw(bg);
+        gameOn.Draw(window,defView);
+        rules.Draw(window,defView);
+        loadGame.Draw(window, defView);
+        window.display();
+    }
+    return 1;
+}
+
 int main()
 {
     sf::RenderWindow window(sf::VideoMode(view_height * 2, view_height), "Hive",
         sf::Style::Close | sf::Style::Titlebar | sf::Style::Resize /*| sf::Style::Fullscreen*/);
     sf::View view(sf::Vector2f(view_height, view_height / 2), sf::Vector2f(2 * view_height * board_width, view_height));
-    //sf::View sidebar(sf::Vector2f(2 * view_height * board_width, view_height / 2), sf::Vector2f(2 * view_height, view_height));
-    //sidebar.setViewport(sf::FloatRect(board_width, 0.f, sidebar_width, 1.f));
     window.setView(view);
+    sf::View defView = view;
 
+    font.loadFromFile(RESOURCES_PATH "arial.ttf");
 #pragma region Loading insect textures
     sf::Texture textures[16];
     std::string colors[2] = { "white","black" };
     std::string insects[8] = { "queen","ant","grasshopper","spider","beetle","ladybug","mosquito","pillbug"};
     for (int i = 0; i < 16; i++) {
-        std::string path = colors[i / 8] + "_" + insects[i % 8] + ".png";
-        textures[i].loadFromFile(RESOURCES_PATH + path);
+        std::string fileName = colors[i / 8] + "_" + insects[i % 8] + ".png";
+        textures[i].loadFromFile(RESOURCES_PATH + fileName);
     }
 #pragma endregion
+
+    if (!TitleScreen(window,defView)) {
+        return 0;
+    }
+    window.setView(view);
 
     tiles.reserve(10);
     tiles.emplace_back(Tile(0.0f, 0.0f, r, 0, empty));
@@ -332,7 +207,7 @@ int main()
         sidebar.addItem(i / 8, i % 8,insectCount[i], &textures[i]);
     }
 
-
+#pragma region Background and buttons
     sf::RectangleShape background;
     background.setSize({ 20000.0f,20000.0f });
     background.setPosition({ view_height - 10000.0f, view_height / 2 - 10000.0f });
@@ -345,13 +220,35 @@ int main()
     sf::Vector2f bgSize = background.getSize();
     background.setTextureRect(sf::IntRect(0, 0, (int)bgSize.x/5, (int)bgSize.y/5));
 
-    font.loadFromFile(RESOURCES_PATH "arial.ttf");
+    bool toggle = false;
+    //button.setToggle(&toggle);
+    Button button;
+    button.setSize(200.f, 75.f);
+    button.setPosition(window.getSize().x / 12.f ,window.getSize().y - 100.f);
+    button.setText("Quit game", font, 30.f);
+    button.text.setFillColor({ 233, 234, 236, 255 });
+    button.setColor({0,41,107,255});
+
+    Button saveGame;
+    saveGame.setSize(200.f, 75.f);
+    saveGame.setPosition(window.getSize().x / 12.f, window.getSize().y - 200.f);
+    saveGame.setText("Save game", font, 30.f);
+    saveGame.text.setFillColor({ 233, 234, 236, 255 });
+    saveGame.setColor({ 0,41,107,255 });
+
+
     sf::Text text;
     text.setFont(font);
-    text.setString("");
+    text.setString(std::to_string(toggle));
     text.setCharacterSize(48);
     text.setFillColor(sf::Color::Black);
     text.setPosition(100.f, 100.f);
+
+    sf::CircleShape debug(30.f);
+    debug.setFillColor(sf::Color::Red);
+    debug.setOrigin({ 30.f,30.f });
+    debug.setPosition({ view_height,view_height/2.f });
+#pragma endregion
 
     sf::Clock clock;
 
@@ -361,6 +258,10 @@ int main()
     while (window.isOpen())
     {
         sf::Event event;
+
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::S)) {
+            startGame = true;
+        }
         while (window.pollEvent(event))
         {
             switch (event.type)
@@ -375,6 +276,7 @@ int main()
                 break;
             }
 //Zoom / Scroll sidebar
+            if (!startGame) continue;
             if (event.type == sf::Event::MouseWheelScrolled &&
                 event.mouseWheelScroll.wheel == sf::Mouse::VerticalWheel) {
                 int windowX = window.getSize().x * board_width;
@@ -400,11 +302,17 @@ int main()
                     sidebar.Scroll(event.mouseWheelScroll.delta * -40.f);
                 }
             }
+#pragma region Game logic
 
             for (int i = 0; i < tiles.size(); i++)
             {
 //Print info 
                 if (sf::Mouse::isButtonPressed(sf::Mouse::Button::Right) && tiles[i].HoveringOver(window)) {
+                    //sf::Vector2f mousePos = window.mapPixelToCoords(sf::Mouse::getPosition(window));
+                    //mousePos.x -= view_height;
+                    //mousePos.y -= view_height / 2;
+                    //std::cout << sf::Mouse::getPosition().x<< " " << sf::Mouse::getPosition().y << std::endl;
+                    //std::cout << mousePos.x<< " " << mousePos.y << std::endl;
                     std::cout << "Tile " << i << " ";
                     for (int neigh = 0; neigh <= 7; neigh++) {
                         std::cout << graph[i][neigh] << " ";
@@ -589,9 +497,9 @@ int main()
                             }
                         }
                     } 
-
                 }
             }
+#pragma endregion
 
 #pragma region Change Insect
                 if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Num0))
@@ -635,7 +543,7 @@ int main()
             a = 6;
         }
         //if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::L)) {
-        //    sidebar.Move(-1.0f, 0.f);
+        //    (*button.flag) = !(*button.flag);
         //}
         //if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::R)) {
         //    sidebar.Move(1.0f, 0.f);
@@ -650,81 +558,50 @@ int main()
                 std::cout << std::endl;
             }
         }
-//        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::L)) {
-//#ifdef _WIN32
-//            system("start https://hivegame.com/download/rules.pdf");
-//#elif __APPLE__
-//            system("open https://hivegame.com/download/rules.pdf");
-//#else
-//            system("xdg-open https://hivegame.com/download/rules.pdf");
-//#endif
-//        }
         UpdateNumbers();
-        //if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::R)) {
-        //    moves.clear();
-        //    pb_tiles.clear();
-        //    pb_empty.clear();
-        //    activePillbug = -1;
-        //    if (Connected(selectedIndex) || tiles[selectedIndex].hexZ > 0) {
-        //        switch (tiles[selectedIndex].insectType) {
-        //        case 0:
-        //            MoveQueen(selectedIndex);
-        //            break;
-        //        case 1:
-        //            MoveAnt(selectedIndex);
-        //            break;
-        //        case 2:
-        //            MoveGrasshopper(selectedIndex);
-        //            break;
-        //        case 3:
-        //            MoveSpider(selectedIndex);
-        //            break;
-        //        case 4:
-        //            MoveBeetle(selectedIndex);
-        //            break;
-        //        case 5:
-        //            MoveLadybug(selectedIndex);
-        //            break;
-        //        case 6:
-        //            MoveMosquito(selectedIndex,activePillbug);
-        //            break;
-        //        case 7:
-        //            MoveQueen(selectedIndex);
-        //            activePillbug = selectedIndex;
-        //            break;
-        //        }
-        //        if (activePillbug == selectedIndex) {
-        //            MovePillbug(activePillbug, prevMove, pillbugMove);
-        //        }
-        //    }
-        //}
 
-
-
-        bool color = (movesCount + 1) % 2;
-        sidebar.Shift(color);
-
-        sf::Time deltaTime = clock.restart();
-        float deltaTimeSeconds = deltaTime.asSeconds();
-        deltaTimeSeconds = std::min(deltaTimeSeconds, 1.f);
-        deltaTimeSeconds = std::max(deltaTimeSeconds, 0.f);
-
+        text.setString(std::to_string(toggle));
         window.clear(sf::Color::Black);
-        view.setViewport(sf::FloatRect({ 0.0f,0.0f }, { board_width,1.0f }));
+        if (startGame) {
+            if (button.clicked(window,defView)) {
+                //toggle = false;
+                startGame = false;
+                if (!TitleScreen(window,defView)) {
+                    return 0;
+                }
+                window.setView(view);
+            }
 
-        window.setView(view);
-        window.draw(background);
-        std::vector<std::pair<int,int>> drawOrder;
-        for (int i = 0; i < tiles.size(); i++) {
-            drawOrder.push_back({tiles[i].hexZ,tiles[i].index});
+            bool color = (movesCount + 1) % 2;
+            sidebar.Shift(color);
+
+            sf::Time deltaTime = clock.restart();
+            float deltaTimeSeconds = deltaTime.asSeconds();
+            deltaTimeSeconds = std::min(deltaTimeSeconds, 1.f);
+            deltaTimeSeconds = std::max(deltaTimeSeconds, 0.f);
+
+            view.setViewport(sf::FloatRect({ 0.0f,0.0f }, { board_width,1.0f }));
+
+            window.setView(view);
+            window.draw(background);
+            std::vector<std::pair<int, int>> drawOrder;
+            for (int i = 0; i < tiles.size(); i++) {
+                drawOrder.push_back({ tiles[i].hexZ,tiles[i].index });
+            }
+            sort(drawOrder.begin(), drawOrder.end());
+            for (int i = 0; i < tiles.size(); i++)
+            {
+                tiles[drawOrder[i].second].Draw(window);
+            }
+            window.draw(text);
+
+            window.setView(defView);
+            button.Draw(window,defView);
+            saveGame.Draw(window,defView);
+            window.setView(view);
+            //window.draw(debug);
+            sidebar.Draw(window);
         }
-        sort(drawOrder.begin(), drawOrder.end());
-        for (int i=0;i<tiles.size();i++)
-        {
-            tiles[drawOrder[i].second].Draw(window);
-        }
-        window.draw(text);
-        sidebar.Draw(window);
         window.display();
     }
 
