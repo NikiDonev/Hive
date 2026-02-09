@@ -1,8 +1,10 @@
 #include <SFML/Graphics.hpp>
 #include <SFML/Window/Event.hpp>
 #include <iostream>
+#include <fstream>
 #include <cmath>
 #include <vector>
+#include <array>
 #include <stack>
 #include <unordered_set>
 #include <iomanip>
@@ -20,6 +22,8 @@ std::vector<int> available;
 std::unordered_set<int>moves;
 std::unordered_set<int>pb_empty;
 std::unordered_set<int>pb_tiles;
+sf::Texture textures[16];
+std::array<int,16>insectCount = { 1,3,3,2,2,1,1,1,1,3,3,2,2,1,1,1 };
 
 int showStack = -1;
 const float board_width = 0.9f;
@@ -67,6 +71,12 @@ Vec2 hexPos[7] = {
     {-1,-1}
 };
 
+struct SaveData {
+    int hexX = 0, hexY = 0, hexZ = 0;
+    int tileType = 0,insectType = 0;
+};
+std::vector<SaveData> save(4);
+
 void PrintGraph() {
     std::cout << "Graph size:" << graph.size() << " Tiles size: " << tiles.size() << std::endl;
 
@@ -79,13 +89,64 @@ void PrintGraph() {
 }
 void UpdateNumbers() {
     for (int i = 0; i < graph.size(); i++) {
-        //tiles[i].text.setString(std::to_string(i));
+        tiles[i].text.setString(std::to_string(i));
         tiles[i].text.setPosition(view_height + tiles[i].x - 15.0f, view_height / 2 + tiles[i].y - 30.0f);
     }
 }
 
 
-void LoadGame() {
+void SaveGame() {
+
+    std::vector<SaveData>tileData(tiles.size());
+    for (int i = 0; i < tiles.size(); i++) {
+        tileData[i].hexX = tiles[i].hexX;
+        tileData[i].hexY = tiles[i].hexY;
+        tileData[i].hexZ = tiles[i].hexZ;
+        tileData[i].tileType = tiles[i].type;
+        tileData[i].insectType = tiles[i].insectType;
+    }
+
+
+    std::ofstream saveFile;
+    saveFile.open("save.bin", std::ios::binary);
+    if (!saveFile) return;
+
+    int tilesCount = tileData.size();
+
+    saveFile.write(reinterpret_cast<const char*>(&movesCount), sizeof(movesCount));
+    saveFile.write(reinterpret_cast<const char*>(&tilesCount), sizeof(tilesCount));
+    saveFile.write(reinterpret_cast<const char*>(tileData.data()), sizeof(SaveData) * tilesCount);
+}
+void LoadGame(sf::Texture textures[16]) {
+    std::vector<SaveData> tileData;
+    std::ifstream loadFile;
+    loadFile.open("save.bin", std::ios::binary);
+    if (!loadFile) return;
+    int tilesCount;
+
+    loadFile.read(reinterpret_cast<char*>(&movesCount), sizeof(movesCount));
+    loadFile.read(reinterpret_cast<char*>(&tilesCount), sizeof(tilesCount));
+    tileData.resize(tilesCount);
+    loadFile.read(reinterpret_cast<char*>(tileData.data()), sizeof(SaveData) * tilesCount);
+
+    graph.clear();
+    graph.resize(tilesCount);
+    tiles.clear();
+    tiles.reserve(tilesCount);
+
+    for (int i = 0; i < tilesCount; i++) {
+        tiles.emplace_back(Tile(tileData[i].hexX, tileData[i].hexY, tileData[i].hexZ, 
+            tileData[i].tileType, tileData[i].insectType,i));
+        if (tileData[i].tileType == white || tileData[i].tileType == black) {
+            tiles[i].SetTexture(&textures[(tileData[i].tileType-1) * 8 + tileData[i].insectType]);
+            insectCount[(tileData[i].tileType - 1) * 8 + tileData[i].insectType]--;
+        }
+    }
+    for (int i = 0; i < tilesCount; i++) {
+        graph[i].assign(8, -1);
+    }
+    FullGraphUpdate();
+
 
 }
 
@@ -155,7 +216,10 @@ bool TitleScreen(sf::RenderWindow& window,sf::View defView) {
 #endif
         }
         if (loadGame.clicked(window, defView)) {
-
+            std::cout << "Load game" << std::endl;
+            LoadGame(textures);
+            startGame = true;
+            return 1;
         }
 
         window.clear(sf::Color::Black);
@@ -178,7 +242,6 @@ int main()
 
     font.loadFromFile(RESOURCES_PATH "arial.ttf");
 #pragma region Loading insect textures
-    sf::Texture textures[16];
     std::string colors[2] = { "white","black" };
     std::string insects[8] = { "queen","ant","grasshopper","spider","beetle","ladybug","mosquito","pillbug"};
     for (int i = 0; i < 16; i++) {
@@ -187,9 +250,6 @@ int main()
     }
 #pragma endregion
 
-    if (!TitleScreen(window,defView)) {
-        return 0;
-    }
     window.setView(view);
 
     tiles.reserve(10);
@@ -197,9 +257,12 @@ int main()
 
     graph.resize(1);
     graph[0].assign(8, -1);
-    
+   
 
-    int insectCount[16] = { 1,3,3,2,2,1,1,1,1,3,3,2,2,1,1,1 };
+    if (!TitleScreen(window,defView)) {
+        return 0;
+    }
+
 
     Sidebar sidebar(window,sidebar_width);
     sidebar.Resize(window);
@@ -564,12 +627,35 @@ int main()
         window.clear(sf::Color::Black);
         if (startGame) {
             if (button.clicked(window,defView)) {
-                //toggle = false;
                 startGame = false;
+                graph.clear();
+                tiles.clear();
+                selectedIndex = -1;
+                movesCount = 0;
+                available.clear();
+                moves.clear();
+                pb_empty.clear();
+                pb_tiles.clear();
+                activePillbug = -1;
+                prevMove = -1;
+                pillbugMove = -1;
+                tiles.reserve(10);
+                tiles.emplace_back(Tile(0.0f, 0.0f, r, 0, empty));
+
+                graph.resize(1);
+                graph[0].assign(8, -1);
+                insectCount = { 1,3,3,2,2,1,1,1,1,3,3,2,2,1,1,1 };
+                for (int i = 0; i < 16; i++) {
+                    sidebar.SetItem(i, insectCount[i]);
+                }
                 if (!TitleScreen(window,defView)) {
                     return 0;
                 }
                 window.setView(view);
+            }
+            if (saveGame.clicked(window,defView)) {
+                SaveGame();
+                std::cout << "Saving game" << std::endl;
             }
 
             bool color = (movesCount + 1) % 2;

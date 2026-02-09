@@ -48,7 +48,7 @@ public:
     int hexY = 0;
     int hexZ = 0;
     float r = 100.0f;
-    float h;
+    float h = sqrt(3.f/4.f)*r;
     int index;
     int insectType = -1;
     int type = empty;
@@ -68,6 +68,7 @@ public:
         tile.setRotation(30);
         tile.setOutlineThickness(0.0f);
         tile.setOutlineColor(sf::Color::Green);
+
         font.loadFromFile(RESOURCES_PATH "arial.ttf");
         text.setFont(font);
         text.setCharacterSize(48);
@@ -95,12 +96,18 @@ public:
         tile.setOutlineColor(sf::Color::Green);
         h = sqrtf(3.0f / 4.0f) * r;
 
-        font.loadFromFile(RESOURCES_PATH "arial.ttf");
-        text.setFont(font);
-        text.setCharacterSize(48);
-        text.setFillColor(sf::Color::Red);
-        text.setPosition(view_height + x - 15.0f,view_height/2 + y - 30.0f);
-        text.setString(std::to_string(index));
+        SetText();
+    }
+    Tile(int hexX, int hexY, int hexZ, int tileType, int insectType,int index) 
+        : hexZ(hexZ),type(tileType),insectType(insectType),index(index) {
+        tile.setRadius(r);
+        tile.setPointCount(6);
+        tile.setOrigin(r, r);
+        tile.setRotation(30);
+        tile.setOutlineThickness(0.0f);
+        tile.setOutlineColor(sf::Color::Green);
+        SetPosition(hexX, hexY);
+        SetText();
     }
 
     bool HoveringOver(const sf::RenderWindow& window)
@@ -120,7 +127,14 @@ public:
         }
         return false;
     }
-
+    void SetText() {
+        font.loadFromFile(RESOURCES_PATH "arial.ttf");
+        text.setFont(font);
+        text.setCharacterSize(48);
+        text.setFillColor(sf::Color::Red);
+        text.setPosition(view_height + x - 15.0f, view_height / 2 + y - 30.0f);
+        text.setString(std::to_string(index));
+    }
     void SetTexture(sf::Texture* texture) {
         image.setOrigin(135.0f, 135.0f);
         image.setPosition({ view_height+ x + 0.f,view_height / 2 + y - 5.f });

@@ -37,6 +37,7 @@ public:
 	void addItem(bool color, int insect, int insectCount, sf::Texture* texture);
 	void ItemClicked(sf::RenderWindow& window);
 	void SubstractItem(int i);
+	void SetItem(int i,int value);
 	void Draw(sf::RenderWindow& window);
 	sf::View& getView() { return view; }
 

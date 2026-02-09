@@ -49,7 +49,10 @@ bool Button::hovering(sf::RenderWindow& window,sf::View view) {
 }
 bool Button::clicked(sf::RenderWindow& window,sf::View view) {
 	bool isPressed = sf::Mouse::isButtonPressed(sf::Mouse::Button::Left);
-	if (hovering(window,view) && isPressed) {
+	if (isPressed) {
+		wasPressed = true;
+	}
+	if (hovering(window,view) && wasPressed && !isPressed) {
 		return true;
 	}
 	return false;
@@ -60,9 +63,9 @@ void Button::setToggle(bool* toggle) {
 }
 void Button::Draw(sf::RenderWindow& window,sf::View view) {
 	bool isPressed = sf::Mouse::isButtonPressed(sf::Mouse::Button::Left);
-	if (isPressed) {
-		wasPressed = true;
-	}
+	//if (isPressed) {
+	//	wasPressed = true;
+	//}
 	if (hovering(window,view) && wasPressed && !isPressed) {
 		if(mode == 1){
 			(*flag) = !(*flag);

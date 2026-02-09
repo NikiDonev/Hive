@@ -105,6 +105,9 @@ void Sidebar::SubstractItem(int i) {
 	int itemCount = --items[i].m_count;
 	items[i].text.setString(std::to_string(itemCount));
 }
+void Sidebar::SetItem(int i,int value) {
+	items[i].text.setString(std::to_string(value));
+}
 void Sidebar::Draw(sf::RenderWindow& window) {
 
 	sf::View prev = window.getView();
