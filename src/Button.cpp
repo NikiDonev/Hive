@@ -11,13 +11,28 @@ Button::Button(float x,float y,float sX,float sY,sf::Color color) :x(x),y(y) {
 	rect.setSize({ sX, sY });
 	rect.setFillColor(color);
 }
-Button::Button(const Button& otherB) {
-	rect.setPosition({ otherB.x, otherB.y });
-	rect.setSize({ otherB.x, otherB.y });
+Button::Button(const Button& otherB,std::string str) 
+	:x(otherB.rect.getPosition().x), y(otherB.rect.getPosition().y){
+	rect.setPosition({ otherB.rect.getPosition()});
+	rect.setSize({ otherB.rect.getSize()});
 	rect.setFillColor(otherB.rect.getFillColor());
+	text.setString(str);
+	text.setCharacterSize(otherB.text.getCharacterSize());
+	text.setFillColor(sf::Color::Black);
+	text.setFont(*otherB.text.getFont());
+	sf::FloatRect bounds = text.getLocalBounds();
+
+	text.setOrigin(bounds.left + bounds.width / 2.f, bounds.top + bounds.height / 2.f);
+	sf::Vector2f rectCenter = rect.getPosition() + rect.getSize() / 2.f;
+	text.setPosition(rectCenter);
 }
 void Button::setPosition(float x,float y){
 	rect.setPosition(x, y);
+	sf::FloatRect bounds = text.getLocalBounds();
+
+	text.setOrigin(bounds.left + bounds.width / 2.f, bounds.top + bounds.height / 2.f);
+	sf::Vector2f rectCenter = rect.getPosition() + rect.getSize() / 2.f;
+	text.setPosition(rectCenter);
 }
 void Button::setSize(float sX, float sY) {
 	rect.setSize({ sX, sY });
@@ -49,10 +64,7 @@ bool Button::hovering(sf::RenderWindow& window,sf::View view) {
 }
 bool Button::clicked(sf::RenderWindow& window,sf::View view) {
 	bool isPressed = sf::Mouse::isButtonPressed(sf::Mouse::Button::Left);
-	if (isPressed) {
-		wasPressed = true;
-	}
-	if (hovering(window,view) && wasPressed && !isPressed) {
+	if (hovering(window,view) && isPressed) {
 		return true;
 	}
 	return false;

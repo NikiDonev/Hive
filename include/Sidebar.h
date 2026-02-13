@@ -4,6 +4,7 @@
 
 extern sf::Font font;
 extern int insect;
+extern int movesCount;
 
 struct SidebarItem
 {

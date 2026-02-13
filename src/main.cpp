@@ -31,11 +31,10 @@ const float sidebar_width = 1 - board_width;
 const float view_height = 800.0f;
 float r = 100.0f;
 int movesCount = 1;
-int insect = 0;
+int insect = 1;
 int selectedIndex = -1;
 int activePillbug = -1, prevMove = -1, pillbugMove = -1;
 
-bool keyP = false;
 bool startGame = false;
 
 sf::Font font;
@@ -170,17 +169,16 @@ bool TitleScreen(sf::RenderWindow& window,sf::View defView) {
     gameOn.setText("New game",font, 50.f);
     gameOn.setColor({ 251,225,52,255 });
 
-    Button rules;
-    rules.setSize(300.f, 100.f);
-    rules.setPosition(window.getSize().x / 2.f - rules.getSize().x / 2.f, window.getSize().y / 2.f + rules.getSize().y / 1.5f);
-    rules.setText("Rules", font, 50.f);
-    rules.setColor({ 251,225,52,255 });
+    Button rules(gameOn,"Rules");
+    //rules.setSize(300.f, 100.f);
+    rules.setPosition(window.getSize().x / 2.f - gameOn.getSize().x / 2.f, window.getSize().y / 2.f + gameOn.getSize().y / 1.5f);
+    //rules.setText("Rules", font, 50.f);
+    //rules.setColor({ 251,225,52,255 });
 
-    Button loadGame;
-    loadGame.setSize(300.f, 100.f);
-    loadGame.setPosition(window.getSize().x / 2.f - loadGame.getSize().x / 2.f, window.getSize().y / 2.f - loadGame.getSize().y * 1.7f);
-    loadGame.setText("Load game", font, 50.f);
-    loadGame.setColor({ 251,225,52,255 });
+
+    Button loadGame(gameOn, "Load game");
+    loadGame.setPosition(window.getSize().x / 2.f - gameOn.getSize().x / 2.f, window.getSize().y / 2.f - gameOn.getSize().y *1.7f);
+
 
     while (!startGame) {
         sf::Event event;
@@ -200,33 +198,39 @@ bool TitleScreen(sf::RenderWindow& window,sf::View defView) {
                 ResizeView(window, defView);
                 break;
             }
-        }
-        if (gameOn.clicked(window,defView)) {
-            startGame = true;
-            return 1;
-        }
-        if (rules.clicked(window, defView)) {
+            if (event.type == sf::Event::MouseButtonReleased) {
+                if (gameOn.hovering(window, defView)) {
+                    startGame = true;
+                    return 1;
+                }
+                if (rules.hovering(window, defView)) {
 
 #ifdef _WIN32
-            system("start https://hivegame.com/download/rules.pdf");
+                    system("start https://hivegame.com/download/rules.pdf");
 #elif __APPLE__
-            system("open https://hivegame.com/download/rules.pdf");
+                    system("open https://hivegame.com/download/rules.pdf");
 #else
-            system("xdg-open https://hivegame.com/download/rules.pdf");
+                    system("xdg-open https://hivegame.com/download/rules.pdf");
 #endif
+                }
+                if (loadGame.hovering(window, defView)) {
+                    std::cout << "Load game" << std::endl;
+                    LoadGame(textures);
+                    startGame = true;
+                    return 1;
+                }
+            }
         }
-        if (loadGame.clicked(window, defView)) {
-            std::cout << "Load game" << std::endl;
-            LoadGame(textures);
-            startGame = true;
-            return 1;
+        int a = 5;
+        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::B)) {
+            a = 6;
         }
 
         window.clear(sf::Color::Black);
         window.draw(bg);
+        loadGame.Draw(window, defView);
         gameOn.Draw(window,defView);
         rules.Draw(window,defView);
-        loadGame.Draw(window, defView);
         window.display();
     }
     return 1;
@@ -285,12 +289,12 @@ int main()
 
     bool toggle = false;
     //button.setToggle(&toggle);
-    Button button;
-    button.setSize(200.f, 75.f);
-    button.setPosition(window.getSize().x / 12.f ,window.getSize().y - 100.f);
-    button.setText("Quit game", font, 30.f);
-    button.text.setFillColor({ 233, 234, 236, 255 });
-    button.setColor({0,41,107,255});
+    Button quitGame;
+    quitGame.setSize(200.f, 75.f);
+    quitGame.setPosition(window.getSize().x / 12.f ,window.getSize().y - 100.f);
+    quitGame.setText("Quit game", font, 30.f);
+    quitGame.text.setFillColor({ 233, 234, 236, 255 });
+    quitGame.setColor({0,41,107,255});
 
     Button saveGame;
     saveGame.setSize(200.f, 75.f);
@@ -410,128 +414,134 @@ int main()
                     }
                     showStack = -1;
                 }
+
                 if (sf::Mouse::isButtonPressed(sf::Mouse::Button::Left) && tiles[i].HoveringOver(window)) {
-//Pillbug available moves
-                    if (selectedIndex != -1 && pb_tiles.count(i)) {
-                        if (selectedIndex != i) {
-                            moves.clear();
-                            for (int t : pb_empty) {
-                                moves.insert(t);
-                            }
-                            selectedIndex = i;
-                        }
-                        else {
-                            selectedIndex = -1;
-                            pb_tiles.clear();
-                            pb_empty.clear();
-                            activePillbug = -1;
-                        }
-                    }
-//Beetle up/slide
-                    else if (selectedIndex != -1 && tiles[i].type != empty && i != selectedIndex && moves.count(i)) {
-                            if (tiles[selectedIndex].hexZ == 0) {
-                                BeetleUp(i);
+                    bool color = (movesCount + 1) % 2;
+                    if (insectCount[color * 8] == 0) {
+
+
+    //Pillbug available moves
+                        if (selectedIndex != -1 && pb_tiles.count(i)) {
+                            if (selectedIndex != i) {
+                                moves.clear();
+                                for (int t : pb_empty) {
+                                    moves.insert(t);
+                                }
+                                selectedIndex = i;
                             }
                             else {
-                                BeetleSlide(i);
+                                selectedIndex = -1;
+                                pb_tiles.clear();
+                                pb_empty.clear();
+                                activePillbug = -1;
                             }
-                            movesCount++;
-                            prevMove = selectedIndex;
-                            pillbugMove = -1;
-                            selectedIndex = -1;
-                            moves.clear();
-                    }
-//Move pillbug
-                    else if (tiles[i].type == (movesCount + 1) % 2 + 1) {
-//Selecting tile                    
-                        if (selectedIndex != i) {
-                            selectedIndex = i;
-                            moves.clear();
-                            pb_tiles.clear();
-                            pb_empty.clear();
-                            activePillbug = -1;
-                            if ((Connected(selectedIndex) || tiles[selectedIndex].hexZ > 0) && selectedIndex != pillbugMove) {
-                                switch (tiles[selectedIndex].insectType) {
-                                case 0:
-                                    MoveQueen(selectedIndex);
-                                    break;
-                                case 1:
-                                    MoveAnt(selectedIndex);
-                                    break;
-                                case 2:
-                                    MoveGrasshopper(selectedIndex);
-                                    break;
-                                case 3:
-                                    MoveSpider(selectedIndex);
-                                    break;
-                                case 4:
-                                    MoveBeetle(selectedIndex);
-                                    break;
-                                case 5:
-                                    MoveLadybug(selectedIndex);
-                                    break;
-                                case 6:
-                                    MoveMosquito(selectedIndex,activePillbug);
-                                    break;
-                                case 7:
-                                    MoveQueen(selectedIndex);
-                                    break;
+                        }
+    //Beetle up/slide
+                        else if (selectedIndex != -1 && tiles[i].type != empty && i != selectedIndex && moves.count(i)) {
+                                if (tiles[selectedIndex].hexZ == 0) {
+                                    BeetleUp(i);
                                 }
-                            }
-                            if (tiles[selectedIndex].insectType == mosquito) {
-                                for (int j = 1; j < 7; j++) {
-                                    int neigh = graph[selectedIndex][j];
-                                    if (tiles[neigh].insectType == pillbug) {
-                                        activePillbug = selectedIndex;
+                                else {
+                                    BeetleSlide(i);
+                                }
+                                movesCount++;
+                                prevMove = selectedIndex;
+                                pillbugMove = -1;
+                                selectedIndex = -1;
+                                moves.clear();
+                        }
+    //Move pillbug
+                        else if (tiles[i].type == (movesCount + 1) % 2 + 1) {
+    //Selecting tile                    
+                            if (selectedIndex != i) {
+                                selectedIndex = i;
+                                moves.clear();
+                                pb_tiles.clear();
+                                pb_empty.clear();
+                                activePillbug = -1;
+                                if ((Connected(selectedIndex) || tiles[selectedIndex].hexZ > 0) && selectedIndex != pillbugMove) {
+                                    switch (tiles[selectedIndex].insectType) {
+                                    case 0:
+                                        MoveQueen(selectedIndex);
+                                        break;
+                                    case 1:
+                                        MoveAnt(selectedIndex);
+                                        break;
+                                    case 2:
+                                        MoveGrasshopper(selectedIndex);
+                                        break;
+                                    case 3:
+                                        MoveSpider(selectedIndex);
+                                        break;
+                                    case 4:
+                                        MoveBeetle(selectedIndex);
+                                        break;
+                                    case 5:
+                                        MoveLadybug(selectedIndex);
+                                        break;
+                                    case 6:
+                                        MoveMosquito(selectedIndex,activePillbug);
+                                        break;
+                                    case 7:
+                                        MoveQueen(selectedIndex);
+                                        break;
                                     }
                                 }
+                                if (tiles[selectedIndex].insectType == mosquito) {
+                                    for (int j = 1; j < 7; j++) {
+                                        int neigh = graph[selectedIndex][j];
+                                        if (tiles[neigh].insectType == pillbug) {
+                                            activePillbug = selectedIndex;
+                                        }
+                                    }
+                                }
+                                if (tiles[selectedIndex].insectType == pillbug) {
+                                    activePillbug = selectedIndex;
+                                }
+                                if (activePillbug == selectedIndex) {
+                                    MovePillbug(activePillbug,prevMove,pillbugMove);
+                                }
+                            } else {
+                                selectedIndex = -1;
+                                activePillbug = -1;
+                                moves.clear();
+                                pb_tiles.clear();
+                                pb_empty.clear();
                             }
-                            if (tiles[selectedIndex].insectType == pillbug) {
-                                activePillbug = selectedIndex;
-                            }
-                            if (activePillbug == selectedIndex) {
-                                MovePillbug(activePillbug,prevMove,pillbugMove);
-                            }
-                        } else {
-                            selectedIndex = -1;
-                            activePillbug = -1;
-                            moves.clear();
-                            pb_tiles.clear();
-                            pb_empty.clear();
-                        }
 
-                    }
-//Beetle down or move tiles
-                    else if (selectedIndex != -1 && tiles[i].type == empty) {
-                        if (tiles[selectedIndex].hexZ > 0 && moves.count(i)) {
-                            BeetleDown(i);
-                            prevMove = selectedIndex;
-                            pillbugMove = -1;
-                            selectedIndex = -1;
-                            movesCount++;
-                            moves.clear();
                         }
-                        else if (moves.count(i)) {
-//Moving tile
-                            MoveTiles(i);
-                            prevMove = selectedIndex;
-                            if (activePillbug != -1) {
-                                pillbugMove = selectedIndex;
-                            }
-                            else {
+    //Beetle down or move tiles
+                        else if (selectedIndex != -1 && tiles[i].type == empty) {
+                            if (tiles[selectedIndex].hexZ > 0 && moves.count(i)) {
+                                BeetleDown(i);
+                                prevMove = selectedIndex;
                                 pillbugMove = -1;
+                                selectedIndex = -1;
+                                movesCount++;
+                                moves.clear();
                             }
-                            selectedIndex = -1;
-                            activePillbug = -1;
-                            movesCount++;
-                            moves.clear();
-                            pb_tiles.clear();
-                            pb_empty.clear();
-                        }
+                            else if (moves.count(i)) {
+    //Moving tile
+                                MoveTiles(i);
+                                prevMove = selectedIndex;
+                                if (activePillbug != -1) {
+                                    pillbugMove = selectedIndex;
+                                }
+                                else {
+                                    pillbugMove = -1;
+                                }
+                                selectedIndex = -1;
+                                activePillbug = -1;
+                                movesCount++;
+                                moves.clear();
+                                pb_tiles.clear();
+                                pb_empty.clear();
+                            }
 
+                        }
                     }
 //Add new tiles
-                    else if (tiles[i].type == empty) {
+                    if (tiles[i].type == empty) {
                         bool placeable = true;
                         for (int j = 1; j < 7; j++) {
                             if (graph[i][j] != -1) {
@@ -565,7 +575,7 @@ int main()
 #pragma endregion
 
 #pragma region Change Insect
-                if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Num0))
+                if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Num0) && movesCount > 2)
                 {
                     insect = queen;
                 }
@@ -597,67 +607,57 @@ int main()
                 {
                     insect = pillbug;
                 }
+                if ((movesCount == 7 && insectCount[0] == 1) || (movesCount == 8 && insectCount[8] == 1)) {
+                    insect = queen;
+                }
 #pragma endregion
+                if (startGame) {
+                    if (event.type == sf::Event::MouseButtonReleased) {
+                        if (saveGame.hovering(window, defView)) {
+                            SaveGame();
+                            std::cout << "Saving game" << std::endl;
+                        }
+                        if (quitGame.hovering(window, defView)) {
+                            startGame = false;
+                            graph.clear();
+                            tiles.clear();
+                            selectedIndex = -1;
+                            movesCount = 1;
+                            available.clear();
+                            moves.clear();
+                            pb_empty.clear();
+                            pb_tiles.clear();
+                            activePillbug = -1;
+                            prevMove = -1;
+                            pillbugMove = -1;
+                            tiles.reserve(10);
+                            tiles.emplace_back(Tile(0.0f, 0.0f, r, 0, empty));
 
+                            graph.resize(1);
+                            graph[0].assign(8, -1);
+                            insectCount = { 1,3,3,2,2,1,1,1,1,3,3,2,2,1,1,1 };
+                            for (int i = 0; i < 16; i++) {
+                                sidebar.SetItem(i, insectCount[i]);
+                            }
+                            if (!TitleScreen(window, defView)) {
+                                return 0;
+                            }
+                            window.setView(view);
+                        }
+                    }
+                }
         }
 
         int a = 5;
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::B)) {
             a = 6;
         }
-        //if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::L)) {
-        //    (*button.flag) = !(*button.flag);
-        //}
-        //if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::R)) {
-        //    sidebar.Move(1.0f, 0.f);
-        //}
-        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::P) && !keyP) {
-            keyP = true;
-            for (Tile& thisT : tiles) {
-                std::cout  << thisT.x << " " << thisT.x << " " << thisT.hexX << " " << thisT.hexY  << std::endl;
-                float newX = thisT.hexX * 1.5f * thisT.r;
-                float newY = thisT.hexY * -1.5f * thisT.r;
-                std::cout << newX << " " << newY << std::endl;
-                std::cout << std::endl;
-            }
-        }
+
         UpdateNumbers();
 
         text.setString(std::to_string(toggle));
         window.clear(sf::Color::Black);
         if (startGame) {
-            if (button.clicked(window,defView)) {
-                startGame = false;
-                graph.clear();
-                tiles.clear();
-                selectedIndex = -1;
-                movesCount = 0;
-                available.clear();
-                moves.clear();
-                pb_empty.clear();
-                pb_tiles.clear();
-                activePillbug = -1;
-                prevMove = -1;
-                pillbugMove = -1;
-                tiles.reserve(10);
-                tiles.emplace_back(Tile(0.0f, 0.0f, r, 0, empty));
-
-                graph.resize(1);
-                graph[0].assign(8, -1);
-                insectCount = { 1,3,3,2,2,1,1,1,1,3,3,2,2,1,1,1 };
-                for (int i = 0; i < 16; i++) {
-                    sidebar.SetItem(i, insectCount[i]);
-                }
-                if (!TitleScreen(window,defView)) {
-                    return 0;
-                }
-                window.setView(view);
-            }
-            if (saveGame.clicked(window,defView)) {
-                SaveGame();
-                std::cout << "Saving game" << std::endl;
-            }
-
             bool color = (movesCount + 1) % 2;
             sidebar.Shift(color);
 
@@ -682,7 +682,7 @@ int main()
             window.draw(text);
 
             window.setView(defView);
-            button.Draw(window,defView);
+            quitGame.Draw(window,defView);
             saveGame.Draw(window,defView);
             window.setView(view);
             //window.draw(debug);

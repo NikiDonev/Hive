@@ -5,14 +5,14 @@
 
 struct Button {
 	bool mode = 0;
-	bool* flag;
+	bool* flag = false;
 	bool wasPressed = false;
-	float x, y;
+	float x=0.f, y=0.f;
 	sf::RectangleShape rect;
 	sf::Text text;
 	Button();
 	Button(float x, float y, float sX, float sY, sf::Color color);
-	Button(const Button& otherB);
+	Button::Button(const Button& otherB, std::string str);
 	void setPosition(float x,float y);
 	void setSize(float x,float y);
 	sf::Vector2f getSize();

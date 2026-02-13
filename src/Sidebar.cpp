@@ -21,6 +21,7 @@ void SidebarItem::Resize(float width) {
 void SidebarItem::Clicked(sf::RenderWindow& window) {
 	sf::Vector2f mousePos = window.mapPixelToCoords(sf::Mouse::getPosition(window));
 	if (image.getGlobalBounds().contains(mousePos)) {
+		if (movesCount < 3 && m_insect == 0) return;
 		insect = m_insect;
 	}
 }
